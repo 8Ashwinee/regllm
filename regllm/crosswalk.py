@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import datetime
 import json
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
@@ -322,6 +322,65 @@ def check_crosswalk_unhashed(crosswalk: Crosswalk) -> list[str]:
         for link in crosswalk.links
         if link.source_hash is None and link.target_hash is None
     ]
+
+
+def connected_groups(
+    crosswalk: Crosswalk,
+    provision_ids: Iterable[str] | None = None,
+) -> list[tuple[str, ...]]:
+    """Connected groups of provisions joined by crosswalk links.
+
+    Links are treated as undirected, so a chain A-B, B-C puts A, B and C in
+    one group even though A and C are not linked directly. Connectivity is
+    always computed over the full crosswalk first. When ``provision_ids``
+    is given, each resulting group is then restricted to those provisions:
+    the chain above restricted to A and C (B absent, e.g. no kept record
+    cites it) still groups A with C, while B itself is not returned.
+    Provisions in the set with no link to another member form a group of
+    one. Without ``provision_ids``, the groups cover every provision named
+    by a link.
+
+    Each group is sorted, and the groups are ordered largest first (then by
+    their members), so the result does not depend on link order.
+    """
+    restrict_to = None if provision_ids is None else set(provision_ids)
+    ids = {
+        provision_id
+        for link in crosswalk.links
+        for provision_id in (link.source_provision_id, link.target_provision_id)
+    }
+    if restrict_to is not None:
+        ids |= restrict_to
+
+    parent = {provision_id: provision_id for provision_id in ids}
+
+    def find(provision_id: str) -> str:
+        root = provision_id
+        while parent[root] != root:
+            root = parent[root]
+        while parent[provision_id] != root:
+            parent[provision_id], provision_id = root, parent[provision_id]
+        return root
+
+    for link in crosswalk.links:
+        source, target = link.source_provision_id, link.target_provision_id
+        source_root, target_root = find(source), find(target)
+        if source_root != target_root:
+            # Keep the smaller id as root so grouping is deterministic
+            # whatever order the links arrive in.
+            parent[max(source_root, target_root)] = min(source_root, target_root)
+
+    groups: dict[str, list[str]] = {}
+    for provision_id in ids:
+        if restrict_to is not None and provision_id not in restrict_to:
+            # Connectivity through this provision still counts (above); it
+            # just is not itself part of the returned groups.
+            continue
+        groups.setdefault(find(provision_id), []).append(provision_id)
+    return sorted(
+        (tuple(sorted(members)) for members in groups.values()),
+        key=lambda group: (-len(group), group),
+    )
 
 
 def write_crosswalk(path: str | Path, crosswalk: Crosswalk) -> None:
