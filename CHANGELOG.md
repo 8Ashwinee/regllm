@@ -27,6 +27,7 @@ All notable changes to this project are recorded here.
 
 ### Fixed
 
+- A repeated --articles option keeps every value instead of only the last one (#302).
 - Build identifies a source file and asks for its containing directory (#301).
 
 - A record whose metadata.source_urls is not a string or a list of strings fails with a schema error instead of a traceback on export (#294).
