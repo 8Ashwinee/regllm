@@ -745,6 +745,7 @@ def _prediction_rows(path: Path):
 
     return iter_jsonl(path)
 
+
 def _cmd_eval(args: argparse.Namespace) -> int:
     threshold = args.fail_under
     if threshold is not None and not 0 <= threshold <= 1:
