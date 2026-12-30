@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from regllm.cli import main
+from regllm.cli import main, _prediction_rows
 from regllm.errors import RegllmError
 from regllm.evaluate import ANSWER_KEYS, ID_KEYS, evaluate
 from regllm.export.preference import reverse_verdict
@@ -15,6 +15,24 @@ def built(examples_dir, tmp_path):
     out = tmp_path / "build"
     assert main(["build", str(examples_dir), "-o", str(out)]) == 0
     return out
+
+
+@pytest.mark.parametrize("indent", [None, 2], ids=["one-line", "pretty-printed"])
+@pytest.mark.parametrize("bom", [False, True], ids=["without-bom", "with-bom"])
+def test_prediction_rows_accepts_json_arrays(tmp_path, bom, indent):
+    rows = [
+        {"id": "record-1", "answer": "First answer"},
+        {"id": "record-2", "answer": "Second answer"},
+    ]
+    path = tmp_path / "predictions.json"
+    content = json.dumps(rows, indent=indent).encode("utf-8")
+
+    if bom:
+        content = b"\xef\xbb\xbf" + content
+
+    path.write_bytes(content)
+
+    assert _prediction_rows(path) == rows
 
 
 def test_evaluate_matches_grader(built):
@@ -252,7 +270,7 @@ def test_serum_battery_and_scorecard(built, tmp_path, capsys):
     out = tmp_path / "serum"
     assert main(["export", str(built), "--to", "serum-battery", "-o", str(out)]) == 0
     records = read_records(built / "records.jsonl")
-    probes = json.loads((out / "battery.json").read_text())["probes"]
+    probes = json.loads((out / "battery.json").read_text(encoding="utf-8"))["probes"]
     assert [p["id"] for p in probes] == [r.id for r in records if r.split == "eval"]
     scorecard = tmp_path / "scorecard.json"
     results = [{"probe_id": p["id"], "response": p["expected_output"]} for p in probes]
