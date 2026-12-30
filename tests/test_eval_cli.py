@@ -18,6 +18,7 @@ def built(examples_dir: Path, tmp_path: Path):
     assert main(["build", str(examples_dir), "-o", str(out)]) == 0
     return out
 
+
 @pytest.mark.parametrize("indent", [None, 2], ids=["one-line", "pretty-printed"])
 @pytest.mark.parametrize("bom", [False, True], ids=["without-bom", "with-bom"])
 def test_prediction_rows_accepts_json_arrays(tmp_path: Path, bom: bool, indent: None | Literal[2]):
@@ -42,6 +43,7 @@ def test_integrations_doc_lists_eval_keys():
     )
     missing = [key for key in (*ID_KEYS, *ANSWER_KEYS) if f"`{key}`" not in doc]
     assert missing == []
+
 
 def test_evaluate_matches_grader(built: Any):
     records = read_records(built / "records.jsonl")
