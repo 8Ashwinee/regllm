@@ -61,9 +61,7 @@ def test_evaluate_matches_grader(built: Any):
 
 @pytest.mark.parametrize("id_key", ID_KEYS)
 @pytest.mark.parametrize("answer_key", ANSWER_KEYS)
-def test_evaluate_accepts_every_id_and_answer_key(
-    built: Any, id_key: str, answer_key: str
-) -> None:
+def test_evaluate_accepts_every_id_and_answer_key(built: Any, id_key: str, answer_key: str) -> None:
     records = read_records(built / "records.jsonl")
     record = next(r for r in records if r.split == "eval")
     report = evaluate(records, [{id_key: record.id, answer_key: record.reference}])
