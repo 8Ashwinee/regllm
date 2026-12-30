@@ -1,8 +1,9 @@
+
 import json
 
 import pytest
 
-from regllm.cli import main, _prediction_rows
+from regllm.cli import _prediction_rows, main
 from regllm.errors import RegllmError
 from regllm.evaluate import ANSWER_KEYS, ID_KEYS, evaluate
 from regllm.export.preference import reverse_verdict
@@ -272,11 +273,25 @@ def test_serum_battery_and_scorecard(built, tmp_path, capsys):
     records = read_records(built / "records.jsonl")
     probes = json.loads((out / "battery.json").read_text(encoding="utf-8"))["probes"]
     assert [p["id"] for p in probes] == [r.id for r in records if r.split == "eval"]
+
     scorecard = tmp_path / "scorecard.json"
     results = [{"probe_id": p["id"], "response": p["expected_output"]} for p in probes]
-    scorecard.write_text(json.dumps({"probe_results": results}, indent=2))
+    scorecard.write_text(json.dumps({"probe_results": results}, indent=2), encoding="utf-8")
+
     capsys.readouterr()
     assert main(["eval", str(scorecard), "--records", str(built), "--json"]) == 0
     report = json.loads(capsys.readouterr().out)
     assert report["scored"] == len(probes)
     assert report["overall"]["score"] == 1.0
+
+    # Verify BOM-prefixed probe_results scorecards are supported.
+    bom_scorecard = tmp_path / "bom_scorecard.json"
+    bom_scorecard.write_text(
+        "\ufeff" + json.dumps({"probe_results": results}, indent=2),
+        encoding="utf-8",
+    )
+
+    assert main(["eval", str(bom_scorecard), "--records", str(built), "--json"]) == 0
+    bom_report = json.loads(capsys.readouterr().out)
+    assert bom_report["scored"] == len(probes)
+    assert bom_report["overall"]["score"] == 1.0
