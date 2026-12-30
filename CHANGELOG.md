@@ -4,12 +4,19 @@ All notable changes to this project are recorded here.
 
 ## [Unreleased]
 
+### Fixed
+
+- `scripts/build-wheelhouse.sh` removes a regllm wheel left by an earlier run, so the wheelhouse and `SHA256SUMS` hold only the version just built (#358).
+- docs/integrations.md lists `probe_id` among the id keys that `regllm eval` accepts, and a test keeps the documented keys in step with the code (#371).
+- `RecordIndex.resolve` names the record id when a rollout's `record_id` is not in the loaded records, instead of saying no id was given (#374).
+
 ### Added
 
 - DSPy metric and dspy.Example loader backed by the regllm grader.
 
 ### Changed
 
+- NeMo Gym: `task_data.py` and the READMEs now list the optional `labels`, `expected_label` and `citation_jurisdictions` row fields that `verify()` reads (#355).
 - `india-code`, `uae-cma`, `vara` and `ksa-cma` are now `user-files` sources and read only local files supplied via `--path`, with no network access (#364).
 
 ### Added
